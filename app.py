@@ -1,0 +1,26 @@
+import os
+import sys
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+APP_DIR = os.path.join(BASE_DIR, "app")
+
+if APP_DIR not in sys.path:
+    sys.path.insert(0, APP_DIR)
+
+from routes.whatsapp import router as whatsapp_router
+
+app = FastAPI(title="Pasarela Evolution API - Multi-Tenant Seguro")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(whatsapp_router)
