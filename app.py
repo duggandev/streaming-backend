@@ -3,6 +3,7 @@ import sys
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -24,3 +25,8 @@ app.add_middleware(
 )
 
 app.include_router(whatsapp_router)
+
+
+@app.get("/health", response_class=PlainTextResponse)
+async def health():
+    return "OK"

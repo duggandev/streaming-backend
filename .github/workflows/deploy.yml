@@ -37,6 +37,7 @@ jobs:
     needs: build-and-push
     runs-on: ubuntu-latest
     steps:
-      - name: Avisar al VPS (Watchtower Webhook)
+      - name: Avisar a Coolify para desplegar
         run: |
-          curl -X POST http://api.cvpx.mom/update-webhook
+          curl -X GET "${{ secrets.COOLIFY_WEBHOOK_URL }}" \
+          -H "Authorization: Bearer ${{ secrets.COOLIFY_API_TOKEN }}"
