@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Depends
+import secrets
 
+from fastapi import APIRouter, Depends, Header, HTTPException
+
+from core.config import SCHEDULED_SEND_SECRET
 from core.dependencies import obtener_vendedor_autenticado
-from schemas import InstanciaSchema, MensajeSchema
+from schemas import InstanciaSchema, MensajeImagenSchema, MensajeProgramadoSchema, MensajeSchema
 from services.evolution import EvolutionService
 
 
@@ -36,6 +39,63 @@ async def enviar_mensaje_whatsapp(
         "vendedor_id": vendedor_id,
         "response": response,
     }
+
+
+@router.post("/send-media")
+async def enviar_imagen_whatsapp(
+    payload: MensajeImagenSchema,
+    vendedor: dict = Depends(obtener_vendedor_autenticado),
+):
+    response = await evolution_service.send_image(
+        instance_name=vendedor["instance_name"],
+        number=payload.number,
+        media=payload.media,
+        caption=payload.text,
+        mimetype=payload.mimetype,
+        file_name=payload.fileName,
+    )
+
+    return {
+        "success": True,
+        "vendedor_id": vendedor["vendedor_id"],
+        "response": response,
+    }
+
+
+@router.post("/send-scheduled")
+async def enviar_mensaje_programado(
+    payload: MensajeProgramadoSchema,
+    scheduled_secret: str | None = Header(default=None, alias="X-Scheduled-Send-Secret"),
+):
+    if not SCHEDULED_SEND_SECRET:
+        raise HTTPException(
+            status_code=503,
+            detail="El envío programado no está habilitado en el servidor.",
+        )
+
+    if not scheduled_secret or not secrets.compare_digest(scheduled_secret, SCHEDULED_SEND_SECRET):
+        raise HTTPException(status_code=401, detail="Autorización de envío programado inválida.")
+
+    if not (payload.text and payload.text.strip()) and not (payload.media and payload.media.strip()):
+        raise HTTPException(status_code=422, detail="El mensaje debe incluir texto o una imagen.")
+
+    if payload.media and payload.media.strip():
+        response = await evolution_service.send_image(
+            instance_name=payload.instanceName,
+            number=payload.number,
+            media=payload.media,
+            caption=payload.text,
+            mimetype=payload.mimetype,
+            file_name=payload.fileName,
+        )
+    else:
+        response = await evolution_service.send_text(
+            instance_name=payload.instanceName,
+            number=payload.number,
+            text=payload.text.strip(),
+        )
+
+    return {"success": True, "response": response}
 
 
 @router.post("/status")

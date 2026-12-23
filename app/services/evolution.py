@@ -91,6 +91,44 @@ class EvolutionService:
 
         raise HTTPException(status_code=response.status_code, detail=_response_detail(response))
 
+    async def send_image(
+        self,
+        instance_name: str,
+        number: str,
+        media: str,
+        caption: str | None = None,
+        mimetype: str | None = None,
+        file_name: str | None = None,
+    ):
+        self._ensure_configured()
+
+        url = f"{self.base_url}/message/sendMedia/{instance_name}"
+        body = {
+            "number": number,
+            "mediatype": "image",
+            "media": media,
+            "caption": caption or "",
+            "delay": 1200,
+        }
+        if mimetype:
+            body["mimetype"] = mimetype
+        if file_name:
+            body["fileName"] = file_name
+
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            try:
+                response = await client.post(url, json=body, headers=self.headers)
+            except httpx.RequestError as e:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"Error en la red interna del VPS al procesar la imagen: {str(e)}",
+                )
+
+        if response.status_code in [200, 201]:
+            return response.json()
+
+        raise HTTPException(status_code=response.status_code, detail=_response_detail(response))
+
     async def get_connection_state(self, instance_name: str):
         self._ensure_configured()
 
