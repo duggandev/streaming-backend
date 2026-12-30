@@ -1,6 +1,7 @@
-﻿from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from core.pagavoz import obtener_admin_pagavoz
+from core.pagavoz_sender import obtener_emisor_pagavoz
 from services.pagavoz_evolution import PagaVozEvolutionService
 
 router = APIRouter(prefix='/api/pagavoz/whatsapp', tags=['pagavoz-whatsapp'])
@@ -24,7 +25,7 @@ async def estado(admin: dict = Depends(obtener_admin_pagavoz)):
 
 
 @router.post('/send')
-async def enviar(payload: MensajePagaVoz, admin: dict = Depends(obtener_admin_pagavoz)):
+async def enviar(payload: MensajePagaVoz, admin: dict = Depends(obtener_emisor_pagavoz)):
     if not payload.text.strip():
         raise HTTPException(422, 'Escribe un mensaje.')
     result = await evolution_service.send_text(admin['instance_name'], payload.number, payload.text.strip())
