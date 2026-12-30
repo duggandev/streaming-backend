@@ -13,6 +13,7 @@ if APP_DIR not in sys.path:
     sys.path.insert(0, APP_DIR)
 
 from routes.whatsapp import router as whatsapp_router
+from routes.pagavoz_whatsapp import router as pagavoz_whatsapp_router
 
 app = FastAPI(title="Pasarela Evolution API - Multi-Tenant Seguro")
 
@@ -25,6 +26,7 @@ app.add_middleware(
 )
 
 app.include_router(whatsapp_router)
+app.include_router(pagavoz_whatsapp_router)
 
 
 @app.get("/health", response_class=PlainTextResponse)
